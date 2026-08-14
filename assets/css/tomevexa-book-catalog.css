@@ -1,0 +1,55 @@
+.tomevexa-screen-reader-text{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.tomevexa-screen-reader-text:focus{position:fixed!important;z-index:100000;top:8px;left:8px;width:auto!important;height:auto!important;margin:0!important;padding:12px 16px!important;clip:auto!important;overflow:visible!important;background:#fff;color:#111;border:2px solid currentColor;border-radius:4px}
+.tomevexa-catalog{color:#24313a;line-height:1.6}.tomevexa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:clamp(18px,3vw,30px);align-items:stretch}.tomevexa-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid #d7dee3;border-radius:14px;background:#fff;box-shadow:0 6px 20px rgba(25,42,52,.07)}.tomevexa-card__cover-link{display:block;background:#eef2f4}.tomevexa-card img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}.tomevexa-card__body{display:flex;flex:1;flex-direction:column;padding:18px}.tomevexa-card h3{margin:0 0 8px;font-size:1.1rem;line-height:1.35}.tomevexa-card h3 a{color:#17324d;text-decoration-thickness:.08em;text-underline-offset:.18em}.tomevexa-card__authors{margin:0 0 12px;color:#52616b}.tomevexa-card .tomevexa-amazon-button{margin-top:auto;align-self:flex-start}
+.tomevexa-amazon-button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;margin-top:14px;padding:11px 17px;border:2px solid #8a4f00;border-radius:8px;background:#ffb84d;color:#1d1d1d!important;font-weight:700;text-decoration:none;line-height:1.25;transition:background-color .2s ease,transform .2s ease}.tomevexa-amazon-button:hover{background:#ffc66d}.tomevexa-amazon-button:focus-visible,.tomevexa-card a:focus-visible,.tomevexa-pagination a:focus-visible{outline:3px solid #145ea8;outline-offset:3px;border-radius:4px}.tomevexa-amazon-wrap{margin-top:24px}.tomevexa-amazon-button--single{padding:12px 20px}
+.tomevexa-pagination{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}.tomevexa-pagination__item{display:inline-flex}.tomevexa-pagination .page-numbers{display:inline-flex;min-width:44px;min-height:44px;align-items:center;justify-content:center;padding:8px 12px;border:1px solid #b8c3ca;border-radius:8px;color:#17324d;text-decoration:none}.tomevexa-pagination .current{border-color:#17324d;background:#17324d;color:#fff}.tomevexa-empty{padding:18px;border-left:4px solid #56738a;background:#f3f6f8}
+@media (max-width:600px){.tomevexa-grid{grid-template-columns:1fr}.tomevexa-card{display:grid;grid-template-columns:minmax(105px,34%) 1fr}.tomevexa-card__cover-link{height:100%}.tomevexa-card img{height:100%;min-height:180px}.tomevexa-card__body{padding:16px}.tomevexa-amazon-button{width:100%}}
+@media (prefers-reduced-motion:reduce){.tomevexa-amazon-button{transition:none}.tomevexa-amazon-button:hover{transform:none}}
+@media (forced-colors:active){.tomevexa-card,.tomevexa-amazon-button,.tomevexa-pagination .page-numbers{border:2px solid CanvasText}.tomevexa-pagination .current{background:Highlight;color:HighlightText}}
+
+.tomevexa-ibs-button {
+    display: inline-block;
+    margin-top: .5rem;
+    padding: .65rem 1rem;
+    border-radius: .25rem;
+    background: #1f5f99;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+.tomevexa-ibs-button:hover,
+.tomevexa-ibs-button:focus { color: #fff; text-decoration: underline; }
+.tomevexa-ibs-wrap { margin-top: 1rem; }
+.tomevexa-search{margin:1.5rem 0}.tomevexa-search__form{margin:1rem 0 2rem;padding:1.25rem;border:1px solid #d7dee3;border-radius:12px;background:#f7f9fa}.tomevexa-search__form label{display:block;margin-bottom:.5rem;font-weight:700}.tomevexa-search__controls{display:flex;gap:.75rem;align-items:stretch}.tomevexa-search__controls input{flex:1;min-width:0;min-height:44px;padding:.65rem .8rem;border:1px solid #8a9aa5;border-radius:8px;font:inherit}.tomevexa-search__controls button{min-height:44px;padding:.65rem 1.1rem;border:0;border-radius:8px;background:#17324d;color:#fff;font:inherit;font-weight:700;cursor:pointer}.tomevexa-search__controls input:focus-visible,.tomevexa-search__controls button:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.tomevexa-search__results-title{margin:0 0 1rem}@media(max-width:600px){.tomevexa-search__controls{flex-direction:column}}
+
+.tomevexa-search__field { margin: 0 0 1rem; }
+.tomevexa-search__field label { display: block; font-weight: 600; margin-bottom: .35rem; }
+.tomevexa-search__field input { box-sizing: border-box; max-width: 36rem; width: 100%; }
+.tomevexa-search__fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}.tomevexa-search__field select,.tomevexa-search__field input{box-sizing:border-box;width:100%;min-height:44px;padding:.65rem .8rem;border:1px solid #8a9aa5;border-radius:8px;background:#fff;font:inherit}.tomevexa-search__reset{background:#fff!important;color:#17324d!important;border:1px solid #17324d!important}.tomevexa-search__loading{margin:1rem 0;padding:1rem;background:#f3f6f8;border-left:4px solid #17324d}.tomevexa-results-count{margin:0 0 1rem;font-weight:600}.tomevexa-catalog--grid .tomevexa-grid{grid-template-columns:repeat(var(--tomevexa-columns,4),minmax(0,1fr))}.tomevexa-catalog--list .tomevexa-grid{display:block}.tomevexa-catalog--list .tomevexa-card{display:grid;grid-template-columns:minmax(130px,220px) 1fr;margin-bottom:1.25rem}.tomevexa-catalog--list .tomevexa-card__cover-link{height:100%}.tomevexa-catalog--list .tomevexa-card img{height:100%}.tomevexa-card__body p{margin:.25rem 0}.tomevexa-card__excerpt{margin-top:.75rem}@media(max-width:900px){.tomevexa-catalog--grid .tomevexa-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.tomevexa-catalog--grid .tomevexa-grid{grid-template-columns:1fr}.tomevexa-catalog--list .tomevexa-card{grid-template-columns:110px 1fr}}
+
+/* Raccolte automatiche per autore */
+.tomevexa-catalog--author-groups{display:grid;gap:1.5rem}.tomevexa-author-folder{padding:1.25rem;border:1px solid #cbd5dc;border-radius:14px;background:#f7f9fa}.tomevexa-author-folder__header{display:flex;gap:.9rem;align-items:center;margin:0 0 1.25rem;padding:0 0 1rem;border-bottom:1px solid #d7dee3}.tomevexa-author-folder__icon{display:inline-flex;width:48px;height:48px;align-items:center;justify-content:center;border-radius:10px;background:#e8eef2;font-size:1.5rem}.tomevexa-author-folder__header h3{margin:0;color:#17324d;font-size:1.35rem}.tomevexa-author-folder__header p{margin:.2rem 0 0;color:#52616b}.tomevexa-author-folder .tomevexa-grid{margin:0}@media(max-width:600px){.tomevexa-author-folder{padding:1rem}.tomevexa-author-folder__icon{width:42px;height:42px}}
+
+/* Pagine autore e raggruppamento per serie */
+.tomevexa-author-folder__heading{flex:1}.tomevexa-author-folder__link{display:inline-flex;align-items:center;justify-content:center;padding:.65rem .9rem;border-radius:8px;background:#17324d;color:#fff;text-decoration:none;font-weight:600}.tomevexa-author-folder__link:hover,.tomevexa-author-folder__link:focus{color:#fff;text-decoration:underline}.tomevexa-series-group{margin:1rem 0;border:1px solid #d7dee3;border-radius:12px;background:#fff;overflow:hidden}.tomevexa-series-group>summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.1rem;cursor:pointer;background:#eef2f4;color:#17324d;font-size:1.05rem;font-weight:700}.tomevexa-series-group>summary small{font-size:.85rem;font-weight:500;color:#52616b}.tomevexa-series-group>.tomevexa-grid{padding:1.1rem}.tomevexa-author-page{width:min(1180px,calc(100% - 2rem));margin:2rem auto}.tomevexa-author-profile{display:flex;gap:clamp(1.25rem,4vw,3rem);align-items:flex-start;margin-bottom:1.5rem;padding:clamp(1.25rem,4vw,2.5rem);border:1px solid #d7dee3;border-radius:18px;background:#f7f9fa}.tomevexa-author-profile__photo{width:clamp(130px,20vw,220px);aspect-ratio:1/1;object-fit:cover;border-radius:14px}.tomevexa-author-profile__content{flex:1}.tomevexa-author-profile__eyebrow{margin:0;color:#52616b;text-transform:uppercase;letter-spacing:.08em;font-size:.78rem;font-weight:700}.tomevexa-author-profile h1{margin:.25rem 0 .4rem;color:#17324d}.tomevexa-author-profile__count{font-weight:600}.tomevexa-author-profile__bio{max-width:75ch}.tomevexa-author-sort{display:flex;align-items:end;gap:.75rem;flex-wrap:wrap;margin:0 0 1.5rem}.tomevexa-author-sort label{font-weight:700}.tomevexa-author-sort select,.tomevexa-author-sort button{min-height:42px;padding:.55rem .75rem}@media(max-width:650px){.tomevexa-author-profile{flex-direction:column}.tomevexa-author-profile__photo{width:140px}.tomevexa-author-folder__header{align-items:flex-start;flex-wrap:wrap}.tomevexa-author-folder__link{width:100%}}
+
+
+/* Accessibility-focused presentation rules */
+.tomevexa-search__results:focus{outline:0}
+.tomevexa-search__results:focus .tomevexa-results-count{outline:3px solid #145ea8;outline-offset:4px;border-radius:4px}
+.tomevexa-card__cover-link[aria-hidden="true"]{pointer-events:auto}
+.tomevexa-search__field select:focus-visible,
+.tomevexa-author-sort select:focus-visible,
+.tomevexa-author-sort button:focus-visible,
+.tomevexa-author-folder__link:focus-visible,
+.tomevexa-series-group>summary:focus-visible,
+.tomevexa-ibs-button:focus-visible{outline:3px solid #145ea8;outline-offset:3px}
+.tomevexa-series-group>summary{min-height:48px}
+.tomevexa-series-group>summary::marker{font-size:1.1em}
+.tomevexa-author-sort select,.tomevexa-author-sort button{min-height:44px;font:inherit;border:1px solid #667985;border-radius:6px}
+.tomevexa-author-sort button{padding-inline:1rem;background:#17324d;color:#fff;font-weight:700;cursor:pointer}
+.tomevexa-author-profile__photo{height:auto}
+@media (forced-colors:active){
+  .tomevexa-search__form,.tomevexa-author-folder,.tomevexa-series-group,.tomevexa-author-profile{border:2px solid CanvasText}
+  .tomevexa-search__controls button,.tomevexa-author-sort button,.tomevexa-author-folder__link{border:2px solid ButtonText}
+  .tomevexa-series-group>summary:focus-visible,.tomevexa-search__field select:focus-visible,.tomevexa-author-sort select:focus-visible{outline:3px solid Highlight}
+}
