@@ -45,7 +45,7 @@ final class Loader
         $api = new AmazonCreators($this->config, $this->cache, $this->logger);
         $repository = new Repository($this->config);
         $publicBooks = new PublicBooks($this->config);
-        $importQueue = new ImportQueue($api, $publicBooks, $repository);
+        $importQueue = new ImportQueue($this->config, $api, $publicBooks, $repository);
         $importQueue->register();
         $legacyImporter = new LegacyImporter($repository);
         $newReleases = new NewReleases($this->config, $api, $repository, $this->logger);

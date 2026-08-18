@@ -65,7 +65,7 @@ final class AuthorProfiles
     public function handleHydrate(): void
     {
         if (!current_user_can('manage_categories')) wp_die(esc_html__('Permessi insufficienti.', 'tomevexa-book-catalog'));
-        $termId = absint($_GET['term_id'] ?? 0);
+        $termId = absint(wp_unslash($_GET['term_id'] ?? 0));
         if ($termId < 1) wp_die(esc_html__('Autore non valido.', 'tomevexa-book-catalog'));
         check_admin_referer('tomevexa_hydrate_author_' . $termId);
         $this->hydrateFromAuthorizedSources($termId);
@@ -86,8 +86,7 @@ final class AuthorProfiles
         if (!current_user_can('manage_categories')) return;
         foreach (self::META as $key) {
             if (!array_key_exists($key, $_POST)) continue;
-            $posted = filter_input(INPUT_POST, $key, FILTER_UNSAFE_RAW);
-            $raw = is_string($posted) ? wp_unslash($posted) : '';
+            $raw = wp_unslash((string) $_POST[$key]);
             $value = str_contains($key, 'photo') && ($key === 'tomevexa_author_photo' || $key === 'tomevexa_author_photo_source') || $key === 'tomevexa_author_profile_source'
                 ? esc_url_raw($raw)
                 : ($key === 'tomevexa_author_bio' ? wp_kses_post($raw) : sanitize_text_field($raw));

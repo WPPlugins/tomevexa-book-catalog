@@ -59,6 +59,7 @@ final class Admin
         if (array_key_exists('amazon_credential_version', $input)) { $version = sanitize_text_field($input['amazon_credential_version']); $result['amazon_credential_version'] = in_array($version, ['2.2','3.2'], true) ? $version : '3.2'; }
         if (array_key_exists('google_books_enabled', $input)) $result['google_books_enabled'] = !empty($input['google_books_enabled']);
         if (array_key_exists('google_books_api_key', $input)) $result['google_books_api_key'] = trim((string) wp_unslash($input['google_books_api_key']));
+        if (array_key_exists('default_book_source', $input)) { $v=sanitize_key((string)$input['default_book_source']); $result['default_book_source']=in_array($v,['open_library','google_books','amazon'],true)?$v:'open_library'; }
         if (array_key_exists('api_timeout', $input)) $result['api_timeout'] = max(5, min(60, absint($input['api_timeout'])));
         if (array_key_exists('cache_enabled', $input)) $result['cache_enabled'] = !empty($input['cache_enabled']);
         if (array_key_exists('cache_ttl', $input)) $result['cache_ttl'] = max(300, absint($input['cache_ttl']));
@@ -129,7 +130,9 @@ final class Admin
         echo '<p class="description">' . esc_html__('Salva prima le impostazioni, quindi verifica le credenziali Amazon Creators API.', 'tomevexa-book-catalog') . '</p>';
         echo '<button type="submit" class="button button-secondary" form="tomevexa-test-amazon-api">' . esc_html__('Verifica Amazon API', 'tomevexa-book-catalog') . '</button>';
         echo '</td></tr>';
-        echo '<tr><th colspan="2"><h2>' . esc_html__('Google Books API', 'tomevexa-book-catalog') . '</h2><p class="description">' . esc_html__('Usata come fonte bibliografica per ricerche e importazioni tramite ISBN o titolo.', 'tomevexa-book-catalog') . '</p></th></tr>';
+        echo '<tr><th colspan="2"><h2>' . esc_html__('Fonti bibliografiche', 'tomevexa-book-catalog') . '</h2><p class="description">' . esc_html__('Scegli quale servizio usare come fonte predefinita per importare e aggiornare i libri. Google Books non ha più priorità automatica.', 'tomevexa-book-catalog') . '</p></th></tr>';
+        $this->selectLabels('default_book_source', __('Fonte predefinita dei libri', 'tomevexa-book-catalog'), (string)($s['default_book_source'] ?? 'open_library'), ['open_library'=>__('Open Library','tomevexa-book-catalog'),'google_books'=>__('Google Books','tomevexa-book-catalog'),'amazon'=>__('Amazon Creators API','tomevexa-book-catalog')]);
+        echo '<tr><th colspan="2"><h3>' . esc_html__('Google Books API', 'tomevexa-book-catalog') . '</h3><p class="description">' . esc_html__('Opzionale. Attivala solo se vuoi rendere Google Books disponibile come fonte selezionabile.', 'tomevexa-book-catalog') . '</p></th></tr>';
         $this->checkbox('google_books_enabled', __('Abilita Google Books API', 'tomevexa-book-catalog'), !empty($s['google_books_enabled']));
         $this->input('google_books_api_key', __('Chiave API Google Books', 'tomevexa-book-catalog'), (string) $s['google_books_api_key'], 'password');
         echo '<tr><th>' . esc_html__('Verifica collegamento Google', 'tomevexa-book-catalog') . '</th><td><p class="description">' . esc_html__('Salva prima le impostazioni, quindi verifica l’accesso a Google Books.', 'tomevexa-book-catalog') . '</p><button type="submit" class="button button-secondary" form="tomevexa-test-google-books">' . esc_html__('Verifica Google Books API', 'tomevexa-book-catalog') . '</button></td></tr>';
@@ -146,9 +149,9 @@ final class Admin
         $pageDropdown = wp_dropdown_pages(['name'=>Config::OPTION_NAME . '[catalog_page_id]','id'=>'tomevexa_catalog_page_id','selected'=>absint($s['catalog_page_id'] ?? 0),'show_option_none'=>__('— Seleziona una pagina —', 'tomevexa-book-catalog'),'option_none_value'=>'0','echo'=>false]);
         echo wp_kses($pageDropdown, ['select'=>['name'=>true,'id'=>true,'class'=>true],'option'=>['value'=>true,'selected'=>true]]);
         echo '<p class="description">' . esc_html__('Nella modalità pagina configurata, il modulo di ricerca e il catalogo vengono aggiunti automaticamente alla pagina scelta.', 'tomevexa-book-catalog') . '</p></td></tr>';
-        echo '<tr><th><label for="tomevexa_catalog_page_permalink">' . esc_html__('Permalink alternativo', 'tomevexa-book-catalog') . '</label></th><td>';
-        echo '<input class="regular-text code" type="url" id="tomevexa_catalog_page_permalink" name="' . esc_attr(Config::OPTION_NAME) . '[catalog_page_permalink]" value="' . esc_attr((string) $s['catalog_page_permalink']) . '" placeholder="' . esc_attr(home_url('/catalogo/')) . '">';
-        echo '<p class="description">' . esc_html__('Compatibilità con le configurazioni precedenti: usato solo quando non è selezionata una pagina.', 'tomevexa-book-catalog') . '</p></td></tr>';
+        echo '<tr><th><label for="tomevexa_catalog_page_permalink">' . esc_html__('URL del catalogo (modificabile)', 'tomevexa-book-catalog') . '</label></th><td>';
+        echo '<input class="regular-text code" type="url" id="tomevexa_catalog_page_permalink" name="' . esc_attr(Config::OPTION_NAME) . '[catalog_page_permalink]" value="' . esc_attr((string) $s['catalog_page_permalink']) . '" placeholder="https://esempio.it/catalogo/">';
+        echo '<p class="description">' . esc_html__('Spazio libero gestito dall’amministratore. Nessun indirizzo esterno viene imposto dal plugin; è usato solo quando non è selezionata una pagina WordPress.', 'tomevexa-book-catalog') . '</p></td></tr>';
         $searchLabels = ['author'=>__('Autore','tomevexa-book-catalog'),'publisher'=>__('Editore','tomevexa-book-catalog'),'genre'=>__('Genere','tomevexa-book-catalog'),'isbn'=>__('ISBN','tomevexa-book-catalog'),'language'=>__('Lingua','tomevexa-book-catalog'),'format'=>__('Formato','tomevexa-book-catalog')];
         $selectedFields = is_array($s['search_fields'] ?? null) ? $s['search_fields'] : [];
         echo '<tr><th>' . esc_html__('Criteri di ricerca', 'tomevexa-book-catalog') . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html__('Criteri disponibili nel catalogo', 'tomevexa-book-catalog') . '</legend>';
@@ -289,21 +292,21 @@ final class Admin
         }
         $count = (int) wp_count_posts('tomevexa_book')->publish;
         echo '<div class="wrap"><h1>' . esc_html__('Tomevexa Book Catalog — Aggiornamento manuale', 'tomevexa-book-catalog') . '</h1>';
-        echo '<p>' . esc_html__('Aggiorna i dati bibliografici dei libri già presenti tramite Google Books, con fallback sulle altre fonti configurate. URL personalizzati e altri campi locali non vengono rimossi.', 'tomevexa-book-catalog') . '</p>';
+        echo '<p>' . esc_html__('Aggiorna i dati bibliografici dei libri già presenti usando la fonte predefinita scelta nelle Impostazioni. URL personalizzati e altri campi locali non vengono rimossi.', 'tomevexa-book-catalog') . '</p>';
         echo '<p><strong>' . esc_html__('Libri pubblicati:', 'tomevexa-book-catalog') . '</strong> ' . esc_html((string) $count) . '</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field('tomevexa_update_all_books');
         echo '<input type="hidden" name="action" value="tomevexa_update_all_books">';
         $confirmMessage = esc_js(__('Aggiornare tutti i libri del catalogo?', 'tomevexa-book-catalog'));
         submit_button(__('Aggiorna tutti i libri ora', 'tomevexa-book-catalog'), 'primary', 'submit', false, ['onclick' => "return confirm('{$confirmMessage}');"]);
-        echo '</form><hr><p>' . wp_kses_post(__('Per aggiornare un solo titolo usa il collegamento <strong>Aggiorna da Google Books</strong> nell’elenco Libri oppure il pulsante nella schermata di modifica.', 'tomevexa-book-catalog')) . '</p></div>';
+        echo '</form><hr><p>' . wp_kses_post(__('Per aggiornare un solo titolo usa il collegamento <strong>Aggiorna da fonte configurata</strong> nell’elenco Libri oppure il pulsante nella schermata di modifica.', 'tomevexa-book-catalog')) . '</p></div>';
     }
 
     public function bookRowActions(array $actions, \WP_Post $post): array
     {
         if ($post->post_type !== 'tomevexa_book' || !current_user_can('edit_post', $post->ID)) return $actions;
         $url = wp_nonce_url(add_query_arg(['action' => 'tomevexa_update_book', 'post_id' => $post->ID], admin_url('admin-post.php')), 'tomevexa_update_book_' . $post->ID);
-        $actions['tomevexa_update'] = '<a href="' . esc_url($url) . '">' . esc_html__('Aggiorna da Google Books', 'tomevexa-book-catalog') . '</a>';
+        $actions['tomevexa_update'] = '<a href="' . esc_url($url) . '">' . esc_html__('Aggiorna da fonte configurata', 'tomevexa-book-catalog') . '</a>';
         return $actions;
     }
 
@@ -345,12 +348,14 @@ final class Admin
         $isbn = (string) get_post_meta($postId, '_tomevexa_isbn_13', true);
         if ($isbn === '') $isbn = (string) get_post_meta($postId, '_tomevexa_isbn_10', true);
         $amazonAsin = (string) get_post_meta($postId, '_tomevexa_amazon_asin', true);
-        if ($isbn !== '') {
-            $book = $this->publicBooks->find($isbn);
-            if (is_wp_error($book)) $book = $this->api->findByIsbn($isbn);
-        } elseif ($amazonAsin !== '') {
-            $book = $this->api->findByAsin($amazonAsin);
-        } else return new \WP_Error('missing_identifier', __('Il libro non dispone di ISBN o ASIN Amazon.', 'tomevexa-book-catalog'));
+        $source = $this->config->defaultBookSource();
+        if ($source === 'amazon') {
+            if ($amazonAsin !== '') $book = $this->api->findByAsin($amazonAsin);
+            elseif ($isbn !== '') $book = $this->api->findByIsbn($isbn);
+            else return new \WP_Error('missing_identifier', __('Il libro non dispone di ISBN o ASIN Amazon.', 'tomevexa-book-catalog'));
+        } elseif ($isbn !== '') {
+            $book = $this->publicBooks->find($isbn, $source);
+        } else return new \WP_Error('missing_identifier', __('La fonte selezionata richiede un ISBN per aggiornare questo libro.', 'tomevexa-book-catalog'));
         if (is_wp_error($book)) return $book;
         return $this->repository->updatePost($postId, $book);
     }
@@ -407,10 +412,12 @@ final class Admin
         if ($status === 'error') echo '<div class="notice notice-error" role="alert"><p>' . esc_html(sanitize_text_field(wp_unslash($_GET['message'] ?? __('Errore durante l’importazione.', 'tomevexa-book-catalog')))) . '</p></div>';
 
         echo '<div class="wrap"><h1>' . esc_html__('Importazione libri', 'tomevexa-book-catalog') . '</h1>';
-        echo '<h2>' . esc_html__('Google Books: ISBN o titolo', 'tomevexa-book-catalog') . '</h2><p>' . esc_html__('Inserisci un ISBN oppure un titolo, preferibilmente insieme all’autore. Google Books è la fonte bibliografica principale.', 'tomevexa-book-catalog') . '</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '<h2>' . esc_html__('Importazione da fonte selezionata', 'tomevexa-book-catalog') . '</h2><p>' . esc_html__('Scegli la fonte bibliografica e inserisci ISBN, titolo o identificativo. La selezione iniziale segue la fonte predefinita configurata dall’amministratore.', 'tomevexa-book-catalog') . '</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field('tomevexa_import_external');
-        echo '<input type="hidden" name="action" value="tomevexa_import_external"><input type="hidden" name="source" value="google"><label for="tomevexa_google_identifier" class="screen-reader-text">' . esc_html__('ISBN o titolo', 'tomevexa-book-catalog') . '</label><input class="large-text" style="max-width:620px" id="tomevexa_google_identifier" name="identifier" required autocomplete="off" placeholder="978… / Titolo e autore"> ';
-        submit_button(__('Importa da Google Books', 'tomevexa-book-catalog'), 'primary', 'submit', false);
+        echo '<input type="hidden" name="action" value="tomevexa_import_external"><p><label for="tomevexa_book_source"><strong>' . esc_html__('Fonte', 'tomevexa-book-catalog') . '</strong></label><br><select id="tomevexa_book_source" name="source">';
+        foreach (['open_library'=>__('Open Library','tomevexa-book-catalog'),'google_books'=>__('Google Books','tomevexa-book-catalog'),'amazon'=>__('Amazon Creators API','tomevexa-book-catalog')] as $sourceKey=>$sourceLabel) echo '<option value="' . esc_attr($sourceKey) . '" ' . selected($this->config->defaultBookSource(), $sourceKey, false) . '>' . esc_html($sourceLabel) . '</option>';
+        echo '</select></p><label for="tomevexa_book_identifier" class="screen-reader-text">' . esc_html__('ISBN, titolo o identificativo', 'tomevexa-book-catalog') . '</label><input class="large-text" style="max-width:620px" id="tomevexa_book_identifier" name="identifier" required autocomplete="off" placeholder="978… / Titolo e autore / ASIN"> ';
+        submit_button(__('Importa libro', 'tomevexa-book-catalog'), 'primary', 'submit', false);
         echo '</form><hr>';
 
         echo '<h2>' . esc_html__('Amazon: ASIN o URL prodotto', 'tomevexa-book-catalog') . '</h2><p>' . esc_html__('Usa Amazon Creators API per importare tramite ASIN o indirizzo di una pagina prodotto Amazon.', 'tomevexa-book-catalog') . '</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
@@ -438,7 +445,7 @@ final class Admin
                 /* translators: Placeholder values are supplied at runtime. */
                 __('Importazione completata: %1$d elementi letti, %2$d importati, %3$d aggiornati, %4$d già presenti, %5$d errori.', 'tomevexa-book-catalog'),
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Status/filter values are read-only and originate from nonce-protected admin actions.
-                absint($_GET['read'] ?? 0), absint($_GET['imported'] ?? 0), absint($_GET['updated'] ?? 0), absint($_GET['skipped'] ?? 0), absint($_GET['errors'] ?? 0)
+                absint(wp_unslash($_GET['read'] ?? 0)), absint(wp_unslash($_GET['imported'] ?? 0)), absint(wp_unslash($_GET['updated'] ?? 0)), absint(wp_unslash($_GET['skipped'] ?? 0)), absint(wp_unslash($_GET['errors'] ?? 0))
             )) . '</p></div>';
             $details = get_transient('tomevexa_amazon_batch_' . get_current_user_id());
             delete_transient('tomevexa_amazon_batch_' . get_current_user_id());
@@ -451,15 +458,15 @@ final class Admin
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Status/filter values are read-only and originate from nonce-protected admin actions.
         if ($status === 'error') echo '<div class="notice notice-error" role="alert"><p>' . esc_html(sanitize_text_field(wp_unslash($_GET['message'] ?? __('Errore durante l’importazione.', 'tomevexa-book-catalog')))) . '</p></div>';
 
-        echo '<div class="wrap"><h1>' . esc_html__('Amazon Importer', 'tomevexa-book-catalog') . '</h1>';
-        echo '<p>' . esc_html__('Incolla un elemento per riga: URL Amazon, ISBN-10/13, ASIN oppure titolo. Il plugin riconosce automaticamente il tipo e recupera i dati tramite Amazon Creators API.', 'tomevexa-book-catalog') . '</p>';
+        echo '<div class="wrap"><h1>' . esc_html__('Importazione multipla', 'tomevexa-book-catalog') . '</h1>';
+        echo '<p>' . esc_html__('Incolla un elemento per riga: ISBN-10/13, titolo, ASIN oppure URL Amazon. ISBN e titoli usano la fonte bibliografica predefinita; ASIN e URL Amazon richiedono Amazon Creators API.', 'tomevexa-book-catalog') . '</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field('tomevexa_amazon_batch_import');
         echo '<input type="hidden" name="action" value="tomevexa_amazon_batch_import">';
         echo '<label for="tomevexa_amazon_items"><strong>' . esc_html__('Libri da importare', 'tomevexa-book-catalog') . '</strong></label><br>';
         echo '<textarea class="large-text code" rows="16" id="tomevexa_amazon_items" name="items" required placeholder="https://www.amazon.it/dp/B0...&#10;9788806225136&#10;B012345678&#10;Il nome della rosa"></textarea>';
         echo '<p><label><input type="checkbox" name="force_update" value="1"> ' . esc_html__('Aggiorna anche i libri già presenti', 'tomevexa-book-catalog') . '</label></p>';
-        echo '<p class="description">' . esc_html__('Massimo 500 elementi per operazione. Per risultati affidabili con i titoli, usa titolo e autore nella stessa riga. Google Books è la fonte principale per ISBN e titoli; Open Library è il fallback pubblico. Amazon Creators API viene usata per ASIN, URL Amazon e come fallback aggiuntivo.', 'tomevexa-book-catalog') . '</p>';
+        echo '<p class="description">' . esc_html__('Massimo 500 elementi per operazione. Per ISBN e titoli viene usata la fonte predefinita scelta nelle Impostazioni; ASIN e URL Amazon vengono risolti tramite Amazon Creators API.', 'tomevexa-book-catalog') . '</p>';
         submit_button(__('Avvia importazione in background', 'tomevexa-book-catalog'));
         echo '</form>';
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Status/filter values are read-only and originate from nonce-protected admin actions.
@@ -504,11 +511,11 @@ final class Admin
         check_admin_referer('tomevexa_import_external');
         $source = sanitize_key(wp_unslash($_POST['source'] ?? ''));
         $identifier = trim(sanitize_text_field(wp_unslash($_POST['identifier'] ?? '')));
-        if (!in_array($source, ['google','amazon'], true)) $this->redirectError(__('Sorgente di importazione non valida.', 'tomevexa-book-catalog'));
+        if (!in_array($source, ['google_books','open_library','amazon'], true)) $this->redirectError(__('Sorgente di importazione non valida.', 'tomevexa-book-catalog'));
         if ($identifier === '') $this->redirectError(__('Inserisci un identificativo o un URL valido.', 'tomevexa-book-catalog'));
 
-        if ($source === 'google') {
-            $book = $this->publicBooks->find($identifier);
+        if ($source === 'google_books' || $source === 'open_library') {
+            $book = $this->publicBooks->find($identifier, $source);
         } else {
             $asin = $this->extractAmazonAsin($identifier);
             if ($asin === '') $this->redirectError(__('Inserisci un ASIN o un URL prodotto Amazon valido.', 'tomevexa-book-catalog'));
@@ -524,7 +531,7 @@ final class Admin
     {
         if (!current_user_can('edit_posts')) wp_die(esc_html__('Permessi insufficienti.', 'tomevexa-book-catalog'));
         check_admin_referer('tomevexa_import_legacy');
-        $summary = $this->legacyImporter->importAll(max(1, min(2000, absint($_POST['limit'] ?? 500))));
+        $summary = $this->legacyImporter->importAll(max(1, min(2000, absint(wp_unslash($_POST['limit'] ?? 500)))));
         wp_safe_redirect(add_query_arg([
             'post_type'=>'tomevexa_book', 'page'=>'tomevexa-import', 'tomevexa_status'=>'legacy',
             'scanned'=>$summary['scanned'], 'imported'=>$summary['imported'], 'updated'=>$summary['updated'],
@@ -632,9 +639,9 @@ final class Admin
         $total = 0;
         foreach (get_object_vars($counts) as $count) $total += (int) $count;
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Status/filter values are read-only and originate from nonce-protected admin actions.
-        $deleted = isset($_GET['deleted']) ? absint($_GET['deleted']) : null;
+        $deleted = isset($_GET['deleted']) ? absint(wp_unslash($_GET['deleted'])) : null;
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Status/filter values are read-only and originate from nonce-protected admin actions.
-        $requested = isset($_GET['requested']) ? absint($_GET['requested']) : null;
+        $requested = isset($_GET['requested']) ? absint(wp_unslash($_GET['requested'])) : null;
 
         echo '<div class="wrap"><h1>' . esc_html__('Eliminazione massiva libri', 'tomevexa-book-catalog') . '</h1>';
         if ($deleted !== null) {
@@ -682,7 +689,7 @@ final class Admin
             if ($confirmation !== 'ELIMINA TUTTI') wp_die(esc_html__('Conferma non valida. Nessun libro è stato eliminato.', 'tomevexa-book-catalog'));
             $requested = -1;
         } elseif ($mode === 'number') {
-            $requested = absint($_POST['count'] ?? 0);
+            $requested = absint(wp_unslash($_POST['count'] ?? 0));
             if ($requested < 1) wp_die(esc_html__('Inserisci un numero di libri valido.', 'tomevexa-book-catalog'));
             $requested = min($requested, 100000);
         } else {

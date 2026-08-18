@@ -35,7 +35,7 @@ final class MetaBoxes
         if ($lastUpdate !== '') echo '<p><strong>' . esc_html__('Ultimo aggiornamento manuale:', 'tomevexa-book-catalog') . '</strong> ' . esc_html($lastUpdate) . '</p>';
         if ($post->ID > 0 && current_user_can('edit_post', $post->ID)) {
             $url = wp_nonce_url(add_query_arg(['action'=>'tomevexa_update_book','post_id'=>$post->ID], admin_url('admin-post.php')), 'tomevexa_update_book_' . $post->ID);
-            echo '<p><a class="button button-secondary" href="' . esc_url($url) . '">' . esc_html__('Aggiorna ora da Google Books', 'tomevexa-book-catalog') . '</a></p>';
+            echo '<p><a class="button button-secondary" href="' . esc_url($url) . '">' . esc_html__('Aggiorna ora da fonte configurata', 'tomevexa-book-catalog') . '</a></p>';
         }
     }
     public function save(int $postId): void
@@ -43,9 +43,8 @@ final class MetaBoxes
         if (!isset($_POST['tomevexa_book_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['tomevexa_book_nonce'])), 'tomevexa_save_book')) return;
         if (!current_user_can('edit_post', $postId) || wp_is_post_autosave($postId) || wp_is_post_revision($postId)) return;
         foreach (self::FIELDS as $field) {
-            $posted = filter_input(INPUT_POST, 'tomevexa_' . $field, FILTER_UNSAFE_RAW);
-            if (!is_string($posted)) continue;
-            $value = is_string($posted) ? wp_unslash($posted) : '';
+            if (!isset($_POST['tomevexa_' . $field])) continue;
+            $value = wp_unslash((string) $_POST['tomevexa_' . $field]);
             $value = in_array($field, ['cover_url', 'amazon_url', 'ibs_url'], true) ? esc_url_raw($value) : sanitize_text_field($value);
             update_post_meta($postId, '_tomevexa_' . $field, $value);
         }

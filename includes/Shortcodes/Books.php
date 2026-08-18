@@ -59,12 +59,12 @@ final class Books
         $filters=[];
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public, read-only catalogue filters.
         foreach ($fields as $field) {
-            $raw_filter = filter_input(INPUT_GET, 'tomevexa_' . $field, FILTER_UNSAFE_RAW);
-            $filters[$field] = is_string($raw_filter) ? sanitize_text_field(wp_unslash($raw_filter)) : '';
+            $raw_filter = isset($_GET['tomevexa_' . $field]) ? wp_unslash((string) $_GET['tomevexa_' . $field]) : '';
+            $filters[$field] = sanitize_text_field($raw_filter);
         }
         if (count($fields) === 1 && $filters[$fields[0]] === '') {
-            $raw_query = filter_input(INPUT_GET, 'tomevexa_q', FILTER_UNSAFE_RAW);
-            if (is_string($raw_query)) $filters[$fields[0]] = sanitize_text_field(wp_unslash($raw_query));
+            $raw_query = isset($_GET['tomevexa_q']) ? wp_unslash((string) $_GET['tomevexa_q']) : '';
+            if ($raw_query !== '') $filters[$fields[0]] = sanitize_text_field($raw_query);
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public search-state flag; no data mutation.
         $submitted = filter_input(INPUT_GET, 'tomevexa_search', FILTER_VALIDATE_BOOLEAN) || array_filter($filters, static fn($v) => $v !== '') !== [];
@@ -141,10 +141,10 @@ final class Books
     public function ajaxSearch(): void
     {
         check_ajax_referer('tomevexa_catalog_search','nonce');
-        $raw_fields = filter_input(INPUT_POST, 'fields', FILTER_UNSAFE_RAW);
-        $fields = $this->parseFields(is_string($raw_fields) ? wp_unslash($raw_fields) : '');
+        $raw_fields = isset($_POST['fields']) ? wp_unslash((string) $_POST['fields']) : '';
+        $fields = $this->parseFields($raw_fields);
         $filters=[]; foreach($fields as $f)$filters[$f]=sanitize_text_field(wp_unslash((string)($_POST['tomevexa_'.$f]??'')));
-        $options=$this->displayOptions(['per_page'=>absint($_POST['per_page']??12),'layout'=>sanitize_key((string)($_POST['layout']??'grid')),'colonne'=>absint($_POST['columns']??4),'ordina'=>sanitize_key((string)($_POST['sort']??'date_desc')),'mostra'=>sanitize_text_field(wp_unslash((string)($_POST['show']??''))),'paged'=>absint($_POST['paged']??1)]);
+        $options=$this->displayOptions(['per_page'=>absint(wp_unslash($_POST['per_page']??12)),'layout'=>sanitize_key((string)wp_unslash($_POST['layout']??'grid')),'colonne'=>absint(wp_unslash($_POST['columns']??4)),'ordina'=>sanitize_key((string)wp_unslash($_POST['sort']??'date_desc')),'mostra'=>sanitize_text_field(wp_unslash((string)($_POST['show']??''))),'paged'=>absint(wp_unslash($_POST['paged']??1))]);
         wp_send_json_success(['html'=>$this->renderResults($filters,$options)]);
     }
 
@@ -331,7 +331,8 @@ final class Books
     {
         $title = get_the_title($id);
         $url = get_permalink($id);
-        $cover = get_the_post_thumbnail_url($id, 'medium') ?: get_post_meta($id, '_tomevexa_cover_url', true);
+        // Front-end covers are served from the local Media Library. External cover URLs are kept only as source metadata.
+        $cover = get_the_post_thumbnail_url($id, 'medium') ?: '';
         $authors = get_the_terms($id, 'tomevexa_author');
         $publishers = get_the_terms($id, 'tomevexa_publisher');
         ob_start();

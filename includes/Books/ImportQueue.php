@@ -4,12 +4,13 @@ declare(strict_types=1);
 namespace Tomevexa\BookCatalog\Books;
 use Tomevexa\BookCatalog\API\AmazonCreators;
 use Tomevexa\BookCatalog\API\PublicBooks;
+use Tomevexa\BookCatalog\Config;
 defined('ABSPATH') || exit;
 
 final class ImportQueue
 {
     public const HOOK='tomevexa_process_import_job';
-    public function __construct(private AmazonCreators $amazon, private PublicBooks $public, private Repository $repository) {}
+    public function __construct(private Config $config, private AmazonCreators $amazon, private PublicBooks $public, private Repository $repository) {}
     public function register(): void { add_action(self::HOOK, [$this,'process'],10,1); }
     public function create(array $items, bool $force, int $userId): string {
         $id=wp_generate_uuid4(); $job=['id'=>$id,'user_id'=>$userId,'status'=>'queued','items'=>array_values($items),'index'=>0,'force'=>$force,'read'=>count($items),'imported'=>0,'updated'=>0,'skipped'=>0,'errors'=>0,'details'=>[],'sources'=>[],'created_at'=>current_time('mysql'),'updated_at'=>current_time('mysql')];
@@ -30,13 +31,13 @@ final class ImportQueue
         update_option('tomevexa_import_job_'.$id,$job,false); delete_transient($lock);
     }
     private function resolve(string $line): array|\WP_Error {
-        $asin=$this->asin($line); $isbn=$this->isbn($line);
-        if($asin!==''){ $r=$this->amazon->findByAsin($asin); if(!is_wp_error($r))return $r; }
-        $public=$this->public->find($isbn!==''?$isbn:$line);
-        if(!is_wp_error($public)) return $public;
-        if($isbn!==''){ $amazon=$this->amazon->findByIsbn($isbn); if(!is_wp_error($amazon))return $amazon; }
-        if($asin===''){ $amazon=$this->amazon->findByTitle($line); if(!is_wp_error($amazon))return $amazon; }
-        return $public;
+        $asin=$this->asin($line); $isbn=$this->isbn($line); $source=$this->config->defaultBookSource();
+        if($asin!=='') return $this->amazon->findByAsin($asin);
+        if($source==='amazon'){
+            if($isbn!=='') return $this->amazon->findByIsbn($isbn);
+            return $this->amazon->findByTitle($line);
+        }
+        return $this->public->find($isbn!==''?$isbn:$line,$source);
     }
     private function asin(string $v): string { $c=strtoupper(preg_replace('/[^A-Z0-9]/i','',$v)??''); if(!str_contains($v,'/')&&strlen($c)===10&&preg_match('/[A-Z]/',$c))return $c; return preg_match('~/(?:dp|gp/product)/([A-Z0-9]{10})(?:[/?]|$)~i',$v,$m)?strtoupper($m[1]):''; }
     private function isbn(string $v): string { $c=preg_replace('/[^0-9Xx]/','',$v)??''; return in_array(strlen($c),[10,13],true)?strtoupper($c):''; }

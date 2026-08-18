@@ -127,10 +127,10 @@ final class ProductInfo
         $settings['catalog_page_id'] = $catalogId;
         $settings['placement_method'] = 'permalink';
         $settings['catalog_page_permalink'] = get_permalink($catalogId) ?: '';
-        $settings['catalog_ajax'] = !empty($_POST['enable_ajax']);
+        $settings['catalog_ajax'] = isset($_POST['enable_ajax']) && '1' === sanitize_text_field(wp_unslash($_POST['enable_ajax']));
         update_option(Config::OPTION_NAME, $settings, false);
 
-        if (!empty($_POST['create_search_pages'])) SearchPages::create();
+        if (isset($_POST['create_search_pages']) && '1' === sanitize_text_field(wp_unslash($_POST['create_search_pages']))) SearchPages::create();
         update_option('tomevexa_setup_completed', time(), false);
         flush_rewrite_rules(false);
 
@@ -154,7 +154,7 @@ final class ProductInfo
         ];
         foreach ($rows as $label => $value) echo '<tr><th style="width:220px">' . esc_html($label) . '</th><td>' . esc_html($value) . '</td></tr>';
         echo '</tbody></table>';
-        echo '<h2>' . esc_html__('Novità della versione 1.0.0', 'tomevexa-book-catalog') . '</h2><ul class="ul-disc">';
+        echo '<h2>' . esc_html__('Funzioni principali', 'tomevexa-book-catalog') . '</h2><ul class="ul-disc">';
         foreach ([
             __('Identità autore uniforme nel plugin e nei metadati WordPress.', 'tomevexa-book-catalog'),
             __('Pagina Informazioni con requisiti e dati del prodotto.', 'tomevexa-book-catalog'),

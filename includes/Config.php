@@ -23,6 +23,7 @@ final class Config
             'amazon_credential_version' => '3.2',
             'google_books_enabled' => true,
             'google_books_api_key' => '',
+            'default_book_source' => 'open_library',
             'api_timeout' => 15,
             'cache_enabled' => true,
             'cache_ttl' => DAY_IN_SECONDS,
@@ -57,6 +58,7 @@ final class Config
     public function amazonApiConfigured(): bool { return $this->amazonClientId() !== '' && $this->amazonClientSecret() !== '' && $this->amazonTrackingId() !== ''; }
     public function googleBooksEnabled(): bool { return (bool) $this->get('google_books_enabled', true); }
     public function googleBooksApiKey(): string { return trim((string) $this->get('google_books_api_key', '')); }
+    public function defaultBookSource(): string { $v=sanitize_key((string)$this->get('default_book_source','open_library')); return in_array($v,['open_library','google_books','amazon'],true)?$v:'open_library'; }
     public function timeout(): int { return max(5, (int) $this->get('api_timeout', 15)); }
     public function cacheEnabled(): bool { return (bool) $this->get('cache_enabled', true); }
     public function cacheTtl(): int { return max(300, (int) $this->get('cache_ttl', DAY_IN_SECONDS)); }

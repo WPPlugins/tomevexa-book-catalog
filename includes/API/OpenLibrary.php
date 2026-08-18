@@ -33,15 +33,22 @@ final class OpenLibrary
         foreach ((array) ($item['authors'] ?? $item['author_name'] ?? []) as $author) {
             $authors[] = sanitize_text_field(is_array($author) ? (string) ($author['name'] ?? '') : (string) $author);
         }
-        $isbn10 = (string) ($item['identifiers']['isbn_10'][0] ?? $item['isbn'][0] ?? '');
-        $isbn13 = (string) ($item['identifiers']['isbn_13'][0] ?? '');
+        $isbn10 = strtoupper((string) preg_replace('/[^0-9Xx]/', '', (string) ($item['identifiers']['isbn_10'][0] ?? $item['isbn'][0] ?? '')));
+        $isbn13 = (string) preg_replace('/[^0-9]/', '', (string) ($item['identifiers']['isbn_13'][0] ?? ''));
         $cover = (string) ($item['cover']['large'] ?? '');
         if ($cover === '' && !empty($item['cover_i'])) $cover = 'https://covers.openlibrary.org/b/id/' . absint($item['cover_i']) . '-L.jpg';
+
+        $publisher = '';
+        if (!empty($item['publishers'][0])) {
+            $publisher = is_array($item['publishers'][0]) ? (string) ($item['publishers'][0]['name'] ?? '') : (string) $item['publishers'][0];
+        } elseif (!empty($item['publisher'][0])) {
+            $publisher = is_array($item['publisher'][0]) ? (string) ($item['publisher'][0]['name'] ?? '') : (string) $item['publisher'][0];
+        }
 
         return [
             'title' => sanitize_text_field($title), 'subtitle' => '', 'description' => '',
             'authors' => array_values(array_filter($authors)),
-            'publisher' => sanitize_text_field((string) ($item['publishers'][0]['name'] ?? $item['publisher'][0] ?? '')),
+            'publisher' => sanitize_text_field($publisher),
             'published_date' => sanitize_text_field((string) ($item['publish_date'] ?? $item['first_publish_year'] ?? '')),
             'page_count' => absint($item['number_of_pages'] ?? 0), 'categories' => [], 'language' => '',
             'isbn_10' => $isbn10, 'isbn_13' => $isbn13, 'cover_url' => esc_url_raw($cover),
