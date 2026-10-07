@@ -11,6 +11,7 @@ use Tomevexa\BookCatalog\API\PublicBooks;
 use Tomevexa\BookCatalog\Books\Repository;
 use Tomevexa\BookCatalog\Books\LegacyImporter;
 use Tomevexa\BookCatalog\Books\ImportQueue;
+use Tomevexa\BookCatalog\Books\CoverManager;
 use Tomevexa\BookCatalog\CPT\BookPostType;
 use Tomevexa\BookCatalog\CPT\MetaBoxes;
 use Tomevexa\BookCatalog\CPT\Taxonomies;
@@ -43,7 +44,8 @@ final class Loader
         (new MetaBoxes())->register();
         (new AuthorProfiles())->register();
         $api = new AmazonCreators($this->config, $this->cache, $this->logger);
-        $repository = new Repository($this->config);
+        $coverManager = new CoverManager();
+        $repository = new Repository($this->config, $coverManager);
         $publicBooks = new PublicBooks($this->config);
         $importQueue = new ImportQueue($this->config, $api, $publicBooks, $repository);
         $importQueue->register();
@@ -52,7 +54,7 @@ final class Loader
         $newReleases->register();
         // Site-specific administration must not be bootstrapped in Network Admin.
         if (is_admin() && !is_network_admin()) {
-            (new Admin($this->config, $api, $publicBooks, $repository, $newReleases, $legacyImporter, $importQueue))->register();
+            (new Admin($this->config, $api, $publicBooks, $repository, $newReleases, $legacyImporter, $importQueue, $coverManager))->register();
             (new ProductInfo())->register();
         }
         $amazon = new Amazon($this->config);

@@ -50,9 +50,9 @@ final class OpenLibrary
             'authors' => array_values(array_filter($authors)),
             'publisher' => sanitize_text_field($publisher),
             'published_date' => sanitize_text_field((string) ($item['publish_date'] ?? $item['first_publish_year'] ?? '')),
-            'page_count' => absint($item['number_of_pages'] ?? 0), 'categories' => [], 'language' => '',
+            'page_count' => absint($item['number_of_pages_median'] ?? $item['number_of_pages'] ?? 0), 'categories' => [], 'language' => '',
             'isbn_10' => $isbn10, 'isbn_13' => $isbn13, 'cover_url' => esc_url_raw($cover),
-            'amazon_asin' => '', 'amazon_url' => '', 'source' => 'open_library',
+            'amazon_asin' => '', 'amazon_url' => '', 'source_url' => esc_url_raw((string)($item['url'] ?? '')), 'source' => 'open_library',
         ];
     }
 }

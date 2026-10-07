@@ -20,9 +20,59 @@ final class Books
         add_shortcode('tomevexa-book-catalog_catalogo', [$this, 'renderSearch']);
         add_shortcode('tomevexa-book-catalog_risultati', [$this, 'render']);
         add_shortcode('tomevexa-book-catalog_libro', [$this, 'renderSingle']);
+        add_filter('the_content', [$this, 'injectSingleBookDetails'], 8);
         add_filter('the_content', [$this, 'injectOnConfiguredPage'], 20);
         add_action('wp_ajax_tomevexa_catalog_search', [$this, 'ajaxSearch']);
         add_action('wp_ajax_nopriv_tomevexa_catalog_search', [$this, 'ajaxSearch']);
+    }
+
+    public function injectSingleBookDetails(string $content): string
+    {
+        if (is_admin() || !is_singular(BookPostType::POST_TYPE) || !in_the_loop() || !is_main_query()) return $content;
+        $postId = get_the_ID();
+        if ($postId < 1 || get_post_type($postId) !== BookPostType::POST_TYPE) return $content;
+        return $this->renderSingleBookDetails($postId) . $content;
+    }
+
+    private function renderSingleBookDetails(int $id): string
+    {
+        $this->enqueueAssets();
+        $title = get_the_title($id);
+        $cover = get_the_post_thumbnail_url($id, 'large') ?: '';
+        $authors = get_the_terms($id, 'tomevexa_author');
+        $publishers = get_the_terms($id, 'tomevexa_publisher');
+        $format = trim((string) get_post_meta($id, '_tomevexa_format', true));
+        $language = trim((string) get_post_meta($id, '_tomevexa_language', true));
+        $isbn = trim((string) (get_post_meta($id, '_tomevexa_isbn_13', true) ?: get_post_meta($id, '_tomevexa_isbn_10', true)));
+        $pages = absint(get_post_meta($id, '_tomevexa_page_count', true));
+        $headingId = wp_unique_id('tomevexa-book-details-');
+
+        ob_start(); ?>
+        <section class="tomevexa-single-book" aria-labelledby="<?php echo esc_attr($headingId); ?>">
+            <h2 id="<?php echo esc_attr($headingId); ?>" class="tomevexa-screen-reader-text"><?php
+            /* translators: %s: book title. */
+            echo esc_html(sprintf(__('Dettagli del libro %s', 'tomevexa-book-catalog'), $title));
+            ?></h2>
+            <?php if ($cover !== ''): ?>
+                <figure class="tomevexa-single-book__cover">
+                    <img src="<?php echo esc_url($cover); ?>" alt="<?php
+                    /* translators: %s: book title. */
+                    echo esc_attr(sprintf(__('Copertina del libro %s', 'tomevexa-book-catalog'), $title));
+                    ?>" decoding="async">
+                </figure>
+            <?php endif; ?>
+            <div class="tomevexa-single-book__metadata">
+                <dl>
+                    <?php if ($authors && !is_wp_error($authors)): ?><div><dt><?php esc_html_e('Autore', 'tomevexa-book-catalog'); ?></dt><dd><?php echo esc_html(implode(', ', wp_list_pluck($authors, 'name'))); ?></dd></div><?php endif; ?>
+                    <?php if ($publishers && !is_wp_error($publishers)): ?><div><dt><?php esc_html_e('Editore', 'tomevexa-book-catalog'); ?></dt><dd><?php echo esc_html(implode(', ', wp_list_pluck($publishers, 'name'))); ?></dd></div><?php endif; ?>
+                    <?php if ($format !== ''): ?><div><dt><?php esc_html_e('Formato', 'tomevexa-book-catalog'); ?></dt><dd><?php echo esc_html($format); ?></dd></div><?php endif; ?>
+                    <?php if ($language !== ''): ?><div><dt><?php esc_html_e('Lingua', 'tomevexa-book-catalog'); ?></dt><dd><?php echo esc_html($language); ?></dd></div><?php endif; ?>
+                    <?php if ($pages > 0): ?><div><dt><?php esc_html_e('Pagine', 'tomevexa-book-catalog'); ?></dt><dd><?php echo esc_html((string)$pages); ?></dd></div><?php endif; ?>
+                    <?php if ($isbn !== ''): ?><div><dt>ISBN</dt><dd><?php echo esc_html($isbn); ?></dd></div><?php endif; ?>
+                </dl>
+            </div>
+        </section>
+        <?php return (string) ob_get_clean();
     }
 
     public function injectOnConfiguredPage(string $content): string
@@ -340,7 +390,13 @@ final class Books
         $bodyOpen = false;
         foreach ($show as $field) {
             if ($field === 'cover') {
-                if ($cover) echo '<a class="tomevexa-card__cover-link" href="' . esc_url($url) . '" tabindex="-1" aria-hidden="true"><img src="' . esc_url((string)$cover) . '" alt="" loading="lazy" decoding="async"></a>';
+                if ($cover) {
+                    /* translators: %s: book title. */
+                    $coverAlt = sprintf(__('Copertina del libro %s', 'tomevexa-book-catalog'), $title);
+                    /* translators: %s: book title. */
+                    $coverLinkLabel = sprintf(__('Copertina di %s — apri la pagina del libro', 'tomevexa-book-catalog'), $title);
+                    echo '<a class="tomevexa-card__cover-link" href="' . esc_url($url) . '" aria-label="' . esc_attr($coverLinkLabel) . '"><img src="' . esc_url((string)$cover) . '" alt="' . esc_attr($coverAlt) . '" loading="lazy" decoding="async"></a>';
+                }
                 continue;
             }
             if (!$bodyOpen) { echo '<div class="tomevexa-card__body">'; $bodyOpen = true; }

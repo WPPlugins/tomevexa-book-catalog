@@ -28,7 +28,11 @@ final class MetaBoxes
         foreach (self::FIELDS as $field) {
             $value = (string) get_post_meta($post->ID, '_tomevexa_' . $field, true);
             $type = in_array($field, ['cover_url', 'amazon_url', 'ibs_url'], true) ? 'url' : ($field === 'page_count' ? 'number' : 'text');
-            printf('<tr><th><label for="tomevexa_%1$s">%2$s</label></th><td><input class="regular-text" type="%4$s" id="tomevexa_%1$s" name="tomevexa_%1$s" value="%3$s"></td></tr>', esc_attr($field), esc_html($labels[$field]), esc_attr($value), esc_attr($type));
+            if ($field === 'page_count') {
+                printf('<tr><th><label for="tomevexa_%1$s">%2$s</label></th><td><input class="regular-text" type="number" min="1" step="1" id="tomevexa_%1$s" name="tomevexa_%1$s" value="%3$s"></td></tr>', esc_attr($field), esc_html($labels[$field]), esc_attr($value));
+            } else {
+                printf('<tr><th><label for="tomevexa_%1$s">%2$s</label></th><td><input class="regular-text" type="%4$s" id="tomevexa_%1$s" name="tomevexa_%1$s" value="%3$s"></td></tr>', esc_attr($field), esc_html($labels[$field]), esc_attr($value), esc_attr($type));
+            }
         }
         echo '</tbody></table>';
         $lastUpdate = (string) get_post_meta($post->ID, '_tomevexa_last_manual_update', true);
@@ -46,6 +50,7 @@ final class MetaBoxes
             if (!isset($_POST['tomevexa_' . $field])) continue;
             $value = wp_unslash((string) $_POST['tomevexa_' . $field]);
             $value = in_array($field, ['cover_url', 'amazon_url', 'ibs_url'], true) ? esc_url_raw($value) : sanitize_text_field($value);
+            if ($field === 'page_count') $value = absint($value) > 0 ? (string) absint($value) : '';
             update_post_meta($postId, '_tomevexa_' . $field, $value);
         }
     }

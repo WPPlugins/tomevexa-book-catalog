@@ -102,6 +102,7 @@ final class GoogleBooks
             'cover_url' => esc_url_raw(str_replace('http://', 'https://', $image)),
             'amazon_asin' => '',
             'amazon_url' => '',
+            'source_url' => esc_url_raw((string)($info['infoLink'] ?? '')),
             'source' => 'google_books',
         ];
     }

@@ -36,7 +36,6 @@
 /* Accessibility-focused presentation rules */
 .tomevexa-search__results:focus{outline:0}
 .tomevexa-search__results:focus .tomevexa-results-count{outline:3px solid #145ea8;outline-offset:4px;border-radius:4px}
-.tomevexa-card__cover-link[aria-hidden="true"]{pointer-events:auto}
 .tomevexa-search__field select:focus-visible,
 .tomevexa-author-sort select:focus-visible,
 .tomevexa-author-sort button:focus-visible,
@@ -53,3 +52,10 @@
   .tomevexa-search__controls button,.tomevexa-author-sort button,.tomevexa-author-folder__link{border:2px solid ButtonText}
   .tomevexa-series-group>summary:focus-visible,.tomevexa-search__field select:focus-visible,.tomevexa-author-sort select:focus-visible{outline:3px solid Highlight}
 }
+
+/* Accessible single-book details */
+.tomevexa-single-book{display:grid;grid-template-columns:minmax(160px,260px) minmax(0,1fr);gap:clamp(1.25rem,4vw,2.5rem);align-items:start;margin:1.5rem 0 2rem;padding:clamp(1rem,3vw,1.5rem);border:1px solid #d7dee3;border-radius:14px;background:#fff}
+.tomevexa-single-book__cover{margin:0}.tomevexa-single-book__cover img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;border-radius:8px}
+.tomevexa-single-book__metadata dl{margin:0}.tomevexa-single-book__metadata dl>div{display:grid;grid-template-columns:minmax(7rem,10rem) 1fr;gap:.75rem;padding:.65rem 0;border-bottom:1px solid #e4e9ec}.tomevexa-single-book__metadata dt{font-weight:700}.tomevexa-single-book__metadata dd{margin:0}
+.tomevexa-card__cover-link:focus-visible{outline:3px solid #145ea8;outline-offset:3px}
+@media(max-width:600px){.tomevexa-single-book{grid-template-columns:1fr}.tomevexa-single-book__cover{max-width:220px}.tomevexa-single-book__metadata dl>div{grid-template-columns:1fr;gap:.15rem}}

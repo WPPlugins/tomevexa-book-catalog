@@ -8,6 +8,7 @@ use Tomevexa\BookCatalog\Affiliate\Amazon;
 use Tomevexa\BookCatalog\Books\Repository;
 use Tomevexa\BookCatalog\Books\LegacyImporter;
 use Tomevexa\BookCatalog\Books\ImportQueue;
+use Tomevexa\BookCatalog\Books\CoverManager;
 use Tomevexa\BookCatalog\Config;
 use Tomevexa\BookCatalog\Cron\NewReleases;
 use Tomevexa\BookCatalog\Shortcodes\Registry;
@@ -15,7 +16,7 @@ defined('ABSPATH') || exit;
 
 final class Admin
 {
-    public function __construct(private Config $config, private AmazonCreators $api, private PublicBooks $publicBooks, private Repository $repository, private NewReleases $newReleases, private LegacyImporter $legacyImporter, private ImportQueue $importQueue) {}
+    public function __construct(private Config $config, private AmazonCreators $api, private PublicBooks $publicBooks, private Repository $repository, private NewReleases $newReleases, private LegacyImporter $legacyImporter, private ImportQueue $importQueue, private CoverManager $coverManager) {}
     public function register(): void
     {
         add_action('admin_menu', [$this, 'menu']);
@@ -23,6 +24,7 @@ final class Admin
         add_action('admin_post_tomevexa_test_amazon_api', [$this, 'testAmazonApi']);
         add_action('admin_post_tomevexa_test_google_books', [$this, 'testGoogleBooks']);
         add_action('admin_post_tomevexa_update_book', [$this, 'updateBook']);
+        add_action('admin_post_tomevexa_generate_ai_cover', [$this, 'generateAiCover']);
         add_action('admin_post_tomevexa_update_all_books', [$this, 'updateAllBooks']);
         add_action('admin_post_tomevexa_import_external', [$this, 'importExternal']);
         add_action('admin_post_tomevexa_import_legacy', [$this, 'importLegacy']);
@@ -32,7 +34,22 @@ final class Admin
         add_action('admin_post_tomevexa_delete_books_bulk', [$this, 'deleteBooksBulk']);
         add_filter('post_row_actions', [$this, 'bookRowActions'], 10, 2);
         add_action('admin_enqueue_scripts', [$this, 'adminAssets']);
+        add_action('admin_notices', [$this, 'aiCoverNotice']);
     }
+    public function aiCoverNotice(): void
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status displayed after a nonce-protected action.
+        $status = sanitize_key(wp_unslash($_GET['tomevexa_ai_cover'] ?? ''));
+        if ($status === '') return;
+        if ($status === 'success') {
+            echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Copertina generata tramite IA e salvata nella cartella dedicata di Tomevexa.', 'tomevexa-book-catalog') . '</p></div>';
+            return;
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only message displayed after a nonce-protected action.
+        $message = sanitize_text_field(wp_unslash($_GET['message'] ?? __('Generazione della copertina IA non riuscita.', 'tomevexa-book-catalog')));
+        echo '<div class="notice notice-error is-dismissible"><p>' . esc_html($message) . '</p></div>';
+    }
+
     public function menu(): void
     {
         add_submenu_page('edit.php?post_type=tomevexa_book', __('Importa libro', 'tomevexa-book-catalog'), __('Importa libro', 'tomevexa-book-catalog'), 'edit_posts', 'tomevexa-import', [$this, 'importPage']);
@@ -131,11 +148,14 @@ final class Admin
         echo '<button type="submit" class="button button-secondary" form="tomevexa-test-amazon-api">' . esc_html__('Verifica Amazon API', 'tomevexa-book-catalog') . '</button>';
         echo '</td></tr>';
         echo '<tr><th colspan="2"><h2>' . esc_html__('Fonti bibliografiche', 'tomevexa-book-catalog') . '</h2><p class="description">' . esc_html__('Scegli quale servizio usare come fonte predefinita per importare e aggiornare i libri. Google Books non ha più priorità automatica.', 'tomevexa-book-catalog') . '</p></th></tr>';
+        echo '<tr><th colspan="2"><h2>' . esc_html__('Copertine e Intelligenza Artificiale', 'tomevexa-book-catalog') . '</h2><p class="description">' . esc_html__('Le nuove copertine vengono archiviate in uploads/tomevexa-book-covers. Su WordPress 7.0 o successivo, con un provider di generazione immagini configurato in Impostazioni → Connectors, nell’elenco Libri compare l’azione “Genera copertina IA”. La copertina generata è un’illustrazione originale di catalogo e non una copia della copertina commerciale.', 'tomevexa-book-catalog') . '</p></th></tr>';
         $this->selectLabels('default_book_source', __('Fonte predefinita dei libri', 'tomevexa-book-catalog'), (string)($s['default_book_source'] ?? 'open_library'), ['open_library'=>__('Open Library','tomevexa-book-catalog'),'google_books'=>__('Google Books','tomevexa-book-catalog'),'amazon'=>__('Amazon Creators API','tomevexa-book-catalog')]);
         echo '<tr><th colspan="2"><h3>' . esc_html__('Google Books API', 'tomevexa-book-catalog') . '</h3><p class="description">' . esc_html__('Opzionale. Attivala solo se vuoi rendere Google Books disponibile come fonte selezionabile.', 'tomevexa-book-catalog') . '</p></th></tr>';
         $this->checkbox('google_books_enabled', __('Abilita Google Books API', 'tomevexa-book-catalog'), !empty($s['google_books_enabled']));
         $this->input('google_books_api_key', __('Chiave API Google Books', 'tomevexa-book-catalog'), (string) $s['google_books_api_key'], 'password');
         echo '<tr><th>' . esc_html__('Verifica collegamento Google', 'tomevexa-book-catalog') . '</th><td><p class="description">' . esc_html__('Salva prima le impostazioni, quindi verifica l’accesso a Google Books.', 'tomevexa-book-catalog') . '</p><button type="submit" class="button button-secondary" form="tomevexa-test-google-books">' . esc_html__('Verifica Google Books API', 'tomevexa-book-catalog') . '</button></td></tr>';
+        echo '<tr><th colspan="2"><h3>' . esc_html__('Tavily (arricchimento opzionale)', 'tomevexa-book-catalog') . '</h3><p class="description">' . esc_html__('Tavily può completare dati mancanti, come il numero di pagine, dopo una risposta bibliografica. La chiave non viene salvata nel database: definisci TOMEVEXA_TAVILY_API_KEY e TOMEVEXA_TAVILY_ENABLED in wp-config.php.', 'tomevexa-book-catalog') . '</p></th></tr>';
+        echo '<tr><th>' . esc_html__('Stato Tavily', 'tomevexa-book-catalog') . '</th><td><strong>' . esc_html($this->config->tavilyConfigured() ? __('Configurato', 'tomevexa-book-catalog') : __('Non configurato', 'tomevexa-book-catalog')) . '</strong></td></tr>';
         $this->input('api_timeout', __('Timeout API (secondi)', 'tomevexa-book-catalog'), (string) $s['api_timeout'], 'number');
         $this->input('cache_ttl', __('Durata cache (secondi)', 'tomevexa-book-catalog'), (string) $s['cache_ttl'], 'number');
         $this->input('books_per_page', __('Libri per pagina', 'tomevexa-book-catalog'), (string) $s['books_per_page'], 'number');
@@ -307,7 +327,29 @@ final class Admin
         if ($post->post_type !== 'tomevexa_book' || !current_user_can('edit_post', $post->ID)) return $actions;
         $url = wp_nonce_url(add_query_arg(['action' => 'tomevexa_update_book', 'post_id' => $post->ID], admin_url('admin-post.php')), 'tomevexa_update_book_' . $post->ID);
         $actions['tomevexa_update'] = '<a href="' . esc_url($url) . '">' . esc_html__('Aggiorna da fonte configurata', 'tomevexa-book-catalog') . '</a>';
+        if ($this->coverManager->canGenerateWithAi()) {
+            $aiUrl = wp_nonce_url(add_query_arg(['action' => 'tomevexa_generate_ai_cover', 'post_id' => $post->ID], admin_url('admin-post.php')), 'tomevexa_generate_ai_cover_' . $post->ID);
+            $actions['tomevexa_ai_cover'] = '<a href="' . esc_url($aiUrl) . '">' . esc_html__('Genera copertina IA', 'tomevexa-book-catalog') . '</a>';
+        }
         return $actions;
+    }
+
+
+    public function generateAiCover(): void
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The nonce is verified immediately below.
+        $postId = absint(wp_unslash($_GET['post_id'] ?? 0));
+        if (!$postId || !current_user_can('edit_post', $postId) || !current_user_can('upload_files')) {
+            wp_die(esc_html__('Permessi insufficienti.', 'tomevexa-book-catalog'));
+        }
+        check_admin_referer('tomevexa_generate_ai_cover_' . $postId);
+        $result = $this->coverManager->generateWithAi($postId);
+        if (is_wp_error($result)) {
+            wp_safe_redirect(add_query_arg(['post' => $postId, 'action' => 'edit', 'tomevexa_ai_cover' => 'error', 'message' => $result->get_error_message()], admin_url('post.php')));
+            exit;
+        }
+        wp_safe_redirect(add_query_arg(['post' => $postId, 'action' => 'edit', 'tomevexa_ai_cover' => 'success'], admin_url('post.php')));
+        exit;
     }
 
     public function updateBook(): void

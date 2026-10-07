@@ -11,11 +11,13 @@ final class PublicBooks
 {
     private GoogleBooks $googleBooks;
     private OpenLibrary $openLibrary;
+    private Tavily $tavily;
 
     public function __construct(private Config $config)
     {
         $this->googleBooks = new GoogleBooks($config);
         $this->openLibrary = new OpenLibrary($config);
+        $this->tavily = new Tavily($config);
     }
 
     /** @return array<string,string> */
@@ -39,9 +41,13 @@ final class PublicBooks
 
         if ($source === 'google_books') {
             if (!$this->config->googleBooksEnabled()) return new \WP_Error('google_books_disabled', __('Google Books API è disattivata.', 'tomevexa-book-catalog'));
-            return $this->googleBooks->find($isIsbn ? 'isbn:' . $isbn : $query);
+            $result = $this->googleBooks->find($isIsbn ? 'isbn:' . $isbn : $query);
+            return is_array($result) ? $this->tavily->enrich($result) : $result;
         }
-        if ($source === 'open_library') return $this->openLibrary->find($isIsbn ? $isbn : $query, $isIsbn);
+        if ($source === 'open_library') {
+            $result = $this->openLibrary->find($isIsbn ? $isbn : $query, $isIsbn);
+            return is_array($result) ? $this->tavily->enrich($result) : $result;
+        }
 
         $custom = apply_filters('tomevexa_public_book_source_find', null, $source, $query, $this);
         return is_array($custom) || is_wp_error($custom) ? $custom : new \WP_Error('invalid_book_source', __('Fonte bibliografica non disponibile.', 'tomevexa-book-catalog'));
