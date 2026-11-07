@@ -107,16 +107,16 @@ final class Books
         $fields = $raw !== '' ? $this->parseFields($raw) : $this->config->searchFields();
         if (!$fields) $fields=['author'];
         $filters=[];
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public, read-only catalogue filters.
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Public, read-only catalogue search parameters; shareable URLs must not require a nonce.
         foreach ($fields as $field) {
-            $raw_filter = isset($_GET['tomevexa_' . $field]) ? wp_unslash((string) $_GET['tomevexa_' . $field]) : '';
+            $raw_filter = isset($_GET['tomevexa_' . $field]) ? sanitize_text_field(wp_unslash((string) $_GET['tomevexa_' . $field])) : '';
             $filters[$field] = sanitize_text_field($raw_filter);
         }
         if (count($fields) === 1 && $filters[$fields[0]] === '') {
-            $raw_query = isset($_GET['tomevexa_q']) ? wp_unslash((string) $_GET['tomevexa_q']) : '';
+            $raw_query = isset($_GET['tomevexa_q']) ? sanitize_text_field(wp_unslash((string) $_GET['tomevexa_q'])) : '';
             if ($raw_query !== '') $filters[$fields[0]] = sanitize_text_field($raw_query);
         }
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public search-state flag; no data mutation.
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $submitted = filter_input(INPUT_GET, 'tomevexa_search', FILTER_VALIDATE_BOOLEAN) || array_filter($filters, static fn($v) => $v !== '') !== [];
         $ajax=$this->isTruthy((string)$atts['ajax']);
         $formId=wp_unique_id('tomevexa-search-');
@@ -191,7 +191,7 @@ final class Books
     public function ajaxSearch(): void
     {
         check_ajax_referer('tomevexa_catalog_search','nonce');
-        $raw_fields = isset($_POST['fields']) ? wp_unslash((string) $_POST['fields']) : '';
+        $raw_fields = isset($_POST['fields']) ? sanitize_text_field(wp_unslash((string) $_POST['fields'])) : '';
         $fields = $this->parseFields($raw_fields);
         $filters=[]; foreach($fields as $f)$filters[$f]=sanitize_text_field(wp_unslash((string)($_POST['tomevexa_'.$f]??'')));
         $options=$this->displayOptions(['per_page'=>absint(wp_unslash($_POST['per_page']??12)),'layout'=>sanitize_key((string)wp_unslash($_POST['layout']??'grid')),'colonne'=>absint(wp_unslash($_POST['columns']??4)),'ordina'=>sanitize_key((string)wp_unslash($_POST['sort']??'date_desc')),'mostra'=>sanitize_text_field(wp_unslash((string)($_POST['show']??''))),'paged'=>absint(wp_unslash($_POST['paged']??1))]);

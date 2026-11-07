@@ -48,7 +48,7 @@ final class MetaBoxes
         if (!current_user_can('edit_post', $postId) || wp_is_post_autosave($postId) || wp_is_post_revision($postId)) return;
         foreach (self::FIELDS as $field) {
             if (!isset($_POST['tomevexa_' . $field])) continue;
-            $value = wp_unslash((string) $_POST['tomevexa_' . $field]);
+            $value = sanitize_text_field(wp_unslash((string) $_POST['tomevexa_' . $field]));
             $value = in_array($field, ['cover_url', 'amazon_url', 'ibs_url'], true) ? esc_url_raw($value) : sanitize_text_field($value);
             if ($field === 'page_count') $value = absint($value) > 0 ? (string) absint($value) : '';
             update_post_meta($postId, '_tomevexa_' . $field, $value);

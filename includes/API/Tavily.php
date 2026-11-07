@@ -69,6 +69,7 @@ final class Tavily
         ]);
         if (is_wp_error($response)) return $response;
         $status=(int)wp_remote_retrieve_response_code($response);
+        // translators: %d: HTTP response status code returned by Tavily.
         if ($status<200 || $status>=300) return new \WP_Error('tavily_http_error', sprintf(__('Tavily ha restituito l’errore HTTP %d.', 'tomevexa-book-catalog'),$status));
         $data=json_decode((string)wp_remote_retrieve_body($response),true);
         return is_array($data) && is_array($data['results'] ?? null) ? array_values($data['results']) : [];

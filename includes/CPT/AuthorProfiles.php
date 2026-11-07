@@ -86,7 +86,7 @@ final class AuthorProfiles
         if (!current_user_can('manage_categories')) return;
         foreach (self::META as $key) {
             if (!array_key_exists($key, $_POST)) continue;
-            $raw = wp_unslash((string) $_POST[$key]);
+            $raw = wp_kses_post(wp_unslash((string) $_POST[$key]));
             $value = str_contains($key, 'photo') && ($key === 'tomevexa_author_photo' || $key === 'tomevexa_author_photo_source') || $key === 'tomevexa_author_profile_source'
                 ? esc_url_raw($raw)
                 : ($key === 'tomevexa_author_bio' ? wp_kses_post($raw) : sanitize_text_field($raw));

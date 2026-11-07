@@ -4,7 +4,7 @@ Tags: books, catalogue, google books, bibliography, authors
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -105,6 +105,18 @@ Bibliographic and author-enrichment requests are initiated by administrators or 
 
 == Changelog ==
 
+= 1.1.2 =
+* Fixed translator guidance and improved sanitization of book metadata and search inputs.
+* Added a translation directory placeholder for the declared Domain Path.
+* No catalogue feature changes.
+
+
+= 1.1.1 =
+* Added an optional admin page introducing companion add-ons and linking to their official product information.
+* Added a lightweight registration hook for separately installed companion modules.
+* Preserved all free catalogue features and minimum requirements; no premium functionality is bundled.
+
+
 = 1.1.0 =
 * Improved duplicate detection across ISBN editions by comparing canonical title and author while keeping numbered series volumes distinct.
 * Added automatic recognition and title labelling for Volume/Vol./Book/Libro/Tomo/Parte numbers.
@@ -139,6 +151,14 @@ Bibliographic and author-enrichment requests are initiated by administrators or 
 * Added multisite support and accessible front-end templates.
 
 == Upgrade Notice ==
+
+= 1.1.2 =
+Corrects Plugin Check findings without changing catalogue features.
+
+
+= 1.1.1 =
+Adds an optional extensions information page without changing the free book-catalogue workflow.
+
 
 = 1.1.0 =
 Improves duplicate handling, numbered volumes and page counts, and adds optional Tavily enrichment configured through wp-config.php.
