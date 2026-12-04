@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 namespace Tomevexa\BookCatalog\CPT;
+use Tomevexa\BookCatalog\Books\Isbn;
 defined('ABSPATH') || exit;
 
 final class MetaBoxes
@@ -35,6 +36,11 @@ final class MetaBoxes
             }
         }
         echo '</tbody></table>';
+        $isbn10 = (string)get_post_meta($post->ID,'_tomevexa_isbn_10',true);
+        $isbn13 = (string)get_post_meta($post->ID,'_tomevexa_isbn_13',true);
+        if (($isbn10 !== '' && strlen(Isbn::clean($isbn10)) !== 10) || ($isbn13 !== '' && strlen(Isbn::clean($isbn13)) !== 13) || count(Isbn::editions(['isbn_10'=>$isbn10,'isbn_13'=>$isbn13])) > 1) {
+            echo '<p class="notice notice-warning inline" role="status">' . esc_html__('ISBN non valido o discordante: verifica i dati dell’edizione. I valori originali sono conservati.','tomevexa-book-catalog') . '</p>';
+        }
         $lastUpdate = (string) get_post_meta($post->ID, '_tomevexa_last_manual_update', true);
         if ($lastUpdate !== '') echo '<p><strong>' . esc_html__('Ultimo aggiornamento manuale:', 'tomevexa-book-catalog') . '</strong> ' . esc_html($lastUpdate) . '</p>';
         if ($post->ID > 0 && current_user_can('edit_post', $post->ID)) {
@@ -50,6 +56,7 @@ final class MetaBoxes
             if (!isset($_POST['tomevexa_' . $field])) continue;
             $value = sanitize_text_field(wp_unslash((string) $_POST['tomevexa_' . $field]));
             $value = in_array($field, ['cover_url', 'amazon_url', 'ibs_url'], true) ? esc_url_raw($value) : sanitize_text_field($value);
+            if (in_array($field,['isbn_10','isbn_13'],true) && Isbn::clean($value) !== '') $value = Isbn::clean($value);
             if ($field === 'page_count') $value = absint($value) > 0 ? (string) absint($value) : '';
             update_post_meta($postId, '_tomevexa_' . $field, $value);
         }

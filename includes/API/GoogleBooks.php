@@ -12,7 +12,7 @@ final class GoogleBooks
 
     public function __construct(private Config $config) {}
 
-    public function find(string $query): array|\WP_Error
+    public function find(string $query, bool $bypassCache = false): array|\WP_Error
     {
         $query = trim($query);
         if ($query === '') {
@@ -30,7 +30,7 @@ final class GoogleBooks
             $args['key'] = $apiKey;
         }
 
-        $response = wp_remote_get(add_query_arg($args, self::ENDPOINT), [
+        $response = (new GoogleBooksCache($this->config))->request(add_query_arg($args, self::ENDPOINT), [
             'timeout' => $this->config->timeout(),
             'redirection' => 3,
             'reject_unsafe_urls' => true,
@@ -38,9 +38,10 @@ final class GoogleBooks
                 'Accept' => 'application/json',
                 'User-Agent' => 'Tomevexa Book Catalog/' . (defined('TOMEVEXA_VERSION') ? TOMEVEXA_VERSION : 'unknown') . '; ' . home_url('/'),
             ],
-        ]);
+        ], $bypassCache);
 
         if (is_wp_error($response)) {
+            if ($response->get_error_code() === 'google_books_quota_pause') return $response;
             return new \WP_Error(
                 'google_books_transport_error',
                 sprintf(
@@ -81,7 +82,7 @@ final class GoogleBooks
         $isbn13 = '';
         foreach ((array) ($info['industryIdentifiers'] ?? []) as $identifier) {
             $type = (string) ($identifier['type'] ?? '');
-            $value = preg_replace('/[^0-9Xx]/', '', (string) ($identifier['identifier'] ?? '')) ?? '';
+            $value = preg_replace('/[\s-]+/u', '', trim((string) ($identifier['identifier'] ?? ''))) ?? '';
             if ($type === 'ISBN_10') $isbn10 = strtoupper($value);
             if ($type === 'ISBN_13') $isbn13 = $value;
         }
@@ -91,6 +92,7 @@ final class GoogleBooks
             'title' => sanitize_text_field((string) $info['title']),
             'subtitle' => sanitize_text_field((string) ($info['subtitle'] ?? '')),
             'description' => wp_kses_post((string) ($info['description'] ?? '')),
+            'description_source' => !empty($info['description']) ? 'google_books' : '',
             'authors' => array_values(array_filter(array_map('sanitize_text_field', (array) ($info['authors'] ?? [])))),
             'publisher' => sanitize_text_field((string) ($info['publisher'] ?? '')),
             'published_date' => sanitize_text_field((string) ($info['publishedDate'] ?? '')),

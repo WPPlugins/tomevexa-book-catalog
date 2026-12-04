@@ -62,7 +62,7 @@ final class Config
     public function tavilyApiKey(): string { return defined('TOMEVEXA_TAVILY_API_KEY') ? trim((string) TOMEVEXA_TAVILY_API_KEY) : ''; }
     public function tavilyEnabled(): bool { if (defined('TOMEVEXA_TAVILY_ENABLED')) return (bool) TOMEVEXA_TAVILY_ENABLED; return (bool) apply_filters('tomevexa_tavily_enabled', $this->get('tavily_enabled', false)); }
     public function tavilyConfigured(): bool { return $this->tavilyEnabled() && $this->tavilyApiKey() !== ''; }
-    public function defaultBookSource(): string { $v=sanitize_key((string)$this->get('default_book_source','open_library')); return in_array($v,['open_library','google_books','amazon'],true)?$v:'open_library'; }
+    public function defaultBookSource(): string { $v=sanitize_key((string)$this->get('default_book_source','open_library')); return in_array($v,['open_library','google_books','amazon','isbn_fallback'],true)?$v:'open_library'; }
     public function timeout(): int { return max(5, (int) $this->get('api_timeout', 15)); }
     public function cacheEnabled(): bool { return (bool) $this->get('cache_enabled', true); }
     public function cacheTtl(): int { return max(300, (int) $this->get('cache_ttl', DAY_IN_SECONDS)); }

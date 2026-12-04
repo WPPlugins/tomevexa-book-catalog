@@ -9,6 +9,9 @@ use Tomevexa\BookCatalog\Affiliate\IbsButton;
 use Tomevexa\BookCatalog\API\AmazonCreators;
 use Tomevexa\BookCatalog\API\PublicBooks;
 use Tomevexa\BookCatalog\Books\Repository;
+use Tomevexa\BookCatalog\Books\IdentifierRegistry;
+use Tomevexa\BookCatalog\Admin\IdentifierPage;
+use Tomevexa\BookCatalog\SEO\BookSeo;
 use Tomevexa\BookCatalog\Books\LegacyImporter;
 use Tomevexa\BookCatalog\Books\ImportQueue;
 use Tomevexa\BookCatalog\Books\CoverManager;
@@ -47,6 +50,9 @@ final class Loader
         $coverManager = new CoverManager();
         $repository = new Repository($this->config, $coverManager);
         $publicBooks = new PublicBooks($this->config);
+        $registry = new IdentifierRegistry();
+        $registry->register();
+        (new BookSeo())->register();
         $importQueue = new ImportQueue($this->config, $api, $publicBooks, $repository);
         $importQueue->register();
         $legacyImporter = new LegacyImporter($repository);
@@ -56,6 +62,7 @@ final class Loader
         if (is_admin() && !is_network_admin()) {
             (new Admin($this->config, $api, $publicBooks, $repository, $newReleases, $legacyImporter, $importQueue, $coverManager))->register();
             (new ProductInfo())->register();
+            (new IdentifierPage($registry, $this->config, $publicBooks))->register();
         }
         $amazon = new Amazon($this->config);
         $ibs = new IbsButton();

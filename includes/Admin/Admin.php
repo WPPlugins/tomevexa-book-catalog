@@ -76,7 +76,7 @@ final class Admin
         if (array_key_exists('amazon_credential_version', $input)) { $version = sanitize_text_field($input['amazon_credential_version']); $result['amazon_credential_version'] = in_array($version, ['2.2','3.2'], true) ? $version : '3.2'; }
         if (array_key_exists('google_books_enabled', $input)) $result['google_books_enabled'] = !empty($input['google_books_enabled']);
         if (array_key_exists('google_books_api_key', $input)) $result['google_books_api_key'] = trim((string) wp_unslash($input['google_books_api_key']));
-        if (array_key_exists('default_book_source', $input)) { $v=sanitize_key((string)$input['default_book_source']); $result['default_book_source']=in_array($v,['open_library','google_books','amazon'],true)?$v:'open_library'; }
+        if (array_key_exists('default_book_source', $input)) { $v=sanitize_key((string)$input['default_book_source']); $result['default_book_source']=in_array($v,['open_library','google_books','amazon','isbn_fallback'],true)?$v:'open_library'; }
         if (array_key_exists('api_timeout', $input)) $result['api_timeout'] = max(5, min(60, absint($input['api_timeout'])));
         if (array_key_exists('cache_enabled', $input)) $result['cache_enabled'] = !empty($input['cache_enabled']);
         if (array_key_exists('cache_ttl', $input)) $result['cache_ttl'] = max(300, absint($input['cache_ttl']));
@@ -149,7 +149,7 @@ final class Admin
         echo '</td></tr>';
         echo '<tr><th colspan="2"><h2>' . esc_html__('Fonti bibliografiche', 'tomevexa-book-catalog') . '</h2><p class="description">' . esc_html__('Scegli quale servizio usare come fonte predefinita per importare e aggiornare i libri. Google Books non ha più priorità automatica.', 'tomevexa-book-catalog') . '</p></th></tr>';
         echo '<tr><th colspan="2"><h2>' . esc_html__('Copertine e Intelligenza Artificiale', 'tomevexa-book-catalog') . '</h2><p class="description">' . esc_html__('Le nuove copertine vengono archiviate in uploads/tomevexa-book-covers. Su WordPress 7.0 o successivo, con un provider di generazione immagini configurato in Impostazioni → Connectors, nell’elenco Libri compare l’azione “Genera copertina IA”. La copertina generata è un’illustrazione originale di catalogo e non una copia della copertina commerciale.', 'tomevexa-book-catalog') . '</p></th></tr>';
-        $this->selectLabels('default_book_source', __('Fonte predefinita dei libri', 'tomevexa-book-catalog'), (string)($s['default_book_source'] ?? 'open_library'), ['open_library'=>__('Open Library','tomevexa-book-catalog'),'google_books'=>__('Google Books','tomevexa-book-catalog'),'amazon'=>__('Amazon Creators API','tomevexa-book-catalog')]);
+        $this->selectLabels('default_book_source', __('Fonte predefinita dei libri', 'tomevexa-book-catalog'), (string)($s['default_book_source'] ?? 'open_library'), ['open_library'=>__('Open Library','tomevexa-book-catalog'),'google_books'=>__('Google Books','tomevexa-book-catalog'),'isbn_fallback'=>__('ISBN verificato (Google Books / Open Library)','tomevexa-book-catalog'),'amazon'=>__('Amazon Creators API','tomevexa-book-catalog')]);
         echo '<tr><th colspan="2"><h3>' . esc_html__('Google Books API', 'tomevexa-book-catalog') . '</h3><p class="description">' . esc_html__('Opzionale. Attivala solo se vuoi rendere Google Books disponibile come fonte selezionabile.', 'tomevexa-book-catalog') . '</p></th></tr>';
         $this->checkbox('google_books_enabled', __('Abilita Google Books API', 'tomevexa-book-catalog'), !empty($s['google_books_enabled']));
         $this->input('google_books_api_key', __('Chiave API Google Books', 'tomevexa-book-catalog'), (string) $s['google_books_api_key'], 'password');
@@ -372,6 +372,7 @@ final class Admin
         $ids = get_posts(['post_type'=>'tomevexa_book','post_status'=>'any','fields'=>'ids','posts_per_page'=>-1,'orderby'=>'ID','order'=>'ASC']);
         $updated = 0; $skipped = 0; $errors = 0; $firstError = '';
         foreach ($ids as $postId) {
+            if (!current_user_can('edit_post', (int) $postId)) { $skipped++; continue; }
             $result = $this->refreshPost((int) $postId);
             if (is_wp_error($result)) {
                 $errors++;
@@ -457,7 +458,7 @@ final class Admin
         echo '<h2>' . esc_html__('Importazione da fonte selezionata', 'tomevexa-book-catalog') . '</h2><p>' . esc_html__('Scegli la fonte bibliografica e inserisci ISBN, titolo o identificativo. La selezione iniziale segue la fonte predefinita configurata dall’amministratore.', 'tomevexa-book-catalog') . '</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         wp_nonce_field('tomevexa_import_external');
         echo '<input type="hidden" name="action" value="tomevexa_import_external"><p><label for="tomevexa_book_source"><strong>' . esc_html__('Fonte', 'tomevexa-book-catalog') . '</strong></label><br><select id="tomevexa_book_source" name="source">';
-        foreach (['open_library'=>__('Open Library','tomevexa-book-catalog'),'google_books'=>__('Google Books','tomevexa-book-catalog'),'amazon'=>__('Amazon Creators API','tomevexa-book-catalog')] as $sourceKey=>$sourceLabel) echo '<option value="' . esc_attr($sourceKey) . '" ' . selected($this->config->defaultBookSource(), $sourceKey, false) . '>' . esc_html($sourceLabel) . '</option>';
+        foreach (['open_library'=>__('Open Library','tomevexa-book-catalog'),'google_books'=>__('Google Books','tomevexa-book-catalog'),'isbn_fallback'=>__('ISBN verificato (Google Books / Open Library)','tomevexa-book-catalog'),'amazon'=>__('Amazon Creators API','tomevexa-book-catalog')] as $sourceKey=>$sourceLabel) echo '<option value="' . esc_attr($sourceKey) . '" ' . selected($this->config->defaultBookSource(), $sourceKey, false) . '>' . esc_html($sourceLabel) . '</option>';
         echo '</select></p><label for="tomevexa_book_identifier" class="screen-reader-text">' . esc_html__('ISBN, titolo o identificativo', 'tomevexa-book-catalog') . '</label><input class="large-text" style="max-width:620px" id="tomevexa_book_identifier" name="identifier" required autocomplete="off" placeholder="978… / Titolo e autore / ASIN"> ';
         submit_button(__('Importa libro', 'tomevexa-book-catalog'), 'primary', 'submit', false);
         echo '</form><hr>';
@@ -553,10 +554,10 @@ final class Admin
         check_admin_referer('tomevexa_import_external');
         $source = sanitize_key(wp_unslash($_POST['source'] ?? ''));
         $identifier = trim(sanitize_text_field(wp_unslash($_POST['identifier'] ?? '')));
-        if (!in_array($source, ['google_books','open_library','amazon'], true)) $this->redirectError(__('Sorgente di importazione non valida.', 'tomevexa-book-catalog'));
+        if (!in_array($source, ['google_books','open_library','amazon','isbn_fallback'], true)) $this->redirectError(__('Sorgente di importazione non valida.', 'tomevexa-book-catalog'));
         if ($identifier === '') $this->redirectError(__('Inserisci un identificativo o un URL valido.', 'tomevexa-book-catalog'));
 
-        if ($source === 'google_books' || $source === 'open_library') {
+        if ($source !== 'amazon') {
             $book = $this->publicBooks->find($identifier, $source);
         } else {
             $asin = $this->extractAmazonAsin($identifier);

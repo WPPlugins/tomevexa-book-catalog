@@ -32,14 +32,18 @@ final class ImportQueue
     }
     private function resolve(string $line): array|\WP_Error {
         $asin=$this->asin($line); $isbn=$this->isbn($line); $source=$this->config->defaultBookSource();
-        if($asin!=='') return $this->amazon->findByAsin($asin);
+        if($asin!=='' && $isbn==='' && !preg_match('/^[0-9]{9}[Xx]$/D',trim($line))) return $this->amazon->findByAsin($asin);
         if($source==='amazon'){
             if($isbn!=='') return $this->amazon->findByIsbn($isbn);
             return $this->amazon->findByTitle($line);
         }
         return $this->public->find($isbn!==''?$isbn:$line,$source);
     }
-    private function asin(string $v): string { $c=strtoupper(preg_replace('/[^A-Z0-9]/i','',$v)??''); if(!str_contains($v,'/')&&strlen($c)===10&&preg_match('/[A-Z]/',$c))return $c; return preg_match('~/(?:dp|gp/product)/([A-Z0-9]{10})(?:[/?]|$)~i',$v,$m)?strtoupper($m[1]):''; }
-    private function isbn(string $v): string { $c=preg_replace('/[^0-9Xx]/','',$v)??''; return in_array(strlen($c),[10,13],true)?strtoupper($c):''; }
+    private function asin(string $v): string {
+        $c = strtoupper(trim($v));
+        if (preg_match('/^[A-Z0-9]{10}$/D',$c) && preg_match('/[A-Z]/',$c) && preg_match('/[0-9]/',$c) && !preg_match('/^[0-9]{9}X$/D',$c)) return $c;
+        return preg_match('~/(?:dp|gp/product)/([A-Z0-9]{10})(?:[/?]|$)~i',$v,$m)?strtoupper($m[1]):'';
+    }
+    private function isbn(string $v): string { return Isbn::clean($v); }
     private function addHistory(array $job): void { $h=get_option('tomevexa_import_history',[]); $h=is_array($h)?$h:[]; $h[$job['id']]=array_intersect_key($job,array_flip(['id','status','read','imported','updated','skipped','errors','sources','created_at','updated_at'])); update_option('tomevexa_import_history',array_slice($h,-20,null,true),false); }
 }

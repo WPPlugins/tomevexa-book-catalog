@@ -35,10 +35,19 @@ function tomevexa_book_catalog_uninstall_site(): void
 
     delete_transient('tomevexa_activation_redirect');
     delete_transient('tomevexa_amazon_creators_token');
+    // Remove only the new derived index, not original bibliographic metadata.
+    delete_post_meta_by_key('_tomevexa_identity_fingerprint');
+    delete_post_meta_by_key('_tomevexa_identity_index_version');
 
     // Import jobs and locks use generated suffixes, so remove only matching
     // technical rows. Book posts and taxonomy data are deliberately preserved.
     $option_prefixes = [
+        $wpdb->esc_like('_transient_tomevexa_gb_v2_') . '%',
+        $wpdb->esc_like('_transient_timeout_tomevexa_gb_v2_') . '%',
+        $wpdb->esc_like('_transient_tomevexa_ol_description_v1_') . '%',
+        $wpdb->esc_like('_transient_timeout_tomevexa_ol_description_v1_') . '%',
+        $wpdb->esc_like('_transient_tomevexa_identity_notice_') . '%',
+        $wpdb->esc_like('_transient_timeout_tomevexa_identity_notice_') . '%',
         $wpdb->esc_like('_transient_tomevexa_import_lock_') . '%',
         $wpdb->esc_like('_transient_timeout_tomevexa_import_lock_') . '%',
         $wpdb->esc_like('_transient_tomevexa_amazon_batch_') . '%',
